@@ -1,0 +1,1175 @@
+/* ==========================================================================
+   Interactive chessboard portfolio — visual system
+   Ink paper #080c0c · Mint ink #ccf7df · Faint #93b5a5
+   ========================================================================== */
+
+html,
+body {
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #080c0c;
+  height: 100%;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+}
+
+#checkmate {
+  --ink: #080c0c;
+  --mint: #ccf7df;
+  --faint: #93b5a5;
+  --reading: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --book: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  overscroll-behavior: none;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 10005;
+  color: var(--mint);
+  background: var(--ink);
+  font: 17px/1.45 Georgia, 'Times New Roman', serif;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+}
+#checkmate * {
+  box-sizing: border-box;
+}
+#checkmate [hidden] {
+  display: none !important;
+}
+#checkmate canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  touch-action: none;
+}
+#checkmate .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Native controls, projected labels and focus */
+#checkmate h1,
+#checkmate h2,
+#checkmate button,
+#checkmate a {
+  text-transform: none;
+}
+#checkmate button {
+  display: block;
+  appearance: none;
+  background: transparent;
+  box-shadow: none;
+  min-width: 44px;
+  min-height: 44px;
+  color: inherit;
+  cursor: pointer;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  position: absolute;
+  touch-action: manipulation;
+}
+#checkmate .target {
+  border-radius: 6px;
+  min-width: 48px;
+  min-height: 48px;
+  z-index: 3;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#checkmate :is(a, button, summary):focus-visible {
+  outline: 2px solid #b8e8cf;
+  outline-offset: -2px;
+}
+#checkmate .target:focus-visible {
+  outline-offset: 2px;
+}
+#checkmate button:focus:not(:focus-visible) {
+  outline: none;
+}
+#checkmate .tag {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  transition: opacity 0.12s;
+}
+#checkmate .target .tag:not(.closed-tag) {
+  left: 50%;
+  top: 1px;
+  transform: translate(-50%, -100%);
+  font: 400 clamp(16px, min(1.55vw, 2.55vh), 32px) / 1.13 var(--book);
+  letter-spacing: -0.018em;
+  padding: 0;
+}
+#checkmate .target.low .tag:not(.closed-tag) {
+  top: 100%;
+  transform: translate(-50%, -2px);
+}
+#checkmate .tag span {
+  background: var(--ink);
+  padding: 4px 9px 5px;
+  white-space: nowrap;
+  transition:
+    background 0.14s,
+    color 0.14s;
+}
+#checkmate button:focus-visible .tag span {
+  background: var(--mint);
+  color: var(--ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  #checkmate button:hover .tag span {
+    background: var(--mint);
+    color: var(--ink);
+  }
+}
+#checkmate .target[aria-expanded='true'] .tag,
+#checkmate .target .closed-tag {
+  display: none;
+}
+#checkmate[data-input='pointer'] button.target:focus-visible {
+  outline: none;
+}
+#checkmate[data-input='pointer'] button.target:focus-visible:not(:hover) .tag span {
+  background: var(--ink);
+  color: var(--mint);
+}
+@media (hover: none), (pointer: coarse) {
+  #checkmate[data-input='pointer'] button.target:focus-visible .tag span {
+    background: var(--ink);
+    color: var(--mint);
+  }
+}
+
+/* The palm and dial share the pointer gesture lifecycle. */
+#checkmate[data-grip] *,
+#checkmate[data-grip] {
+  cursor: grabbing !important;
+  user-select: none;
+}
+#checkmate [data-palm] {
+  position: absolute;
+  z-index: 15;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  width: 27px;
+  height: 29px;
+  opacity: 0;
+  will-change: transform;
+  transition: opacity 0.09s;
+  filter: drop-shadow(0 1px 1px #03100890);
+}
+#checkmate [data-palm] svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 68%;
+  transition:
+    opacity 0.105s,
+    transform 0.13s ease-out;
+}
+#checkmate [data-palm] svg + svg,
+#checkmate[data-grip] [data-palm] svg:first-child {
+  opacity: 0;
+  transform: scale(0.8) translateY(2px);
+}
+#checkmate[data-hover] [data-palm],
+#checkmate[data-grip] [data-palm] svg + svg {
+  opacity: 1;
+  transform: none;
+}
+#checkmate[data-hover] .target,
+#checkmate[data-hover] canvas,
+#checkmate[data-hover][data-grip],
+#checkmate[data-hover][data-grip] * {
+  cursor: none !important;
+}
+
+/* Board dial */
+#checkmate footer {
+  position: absolute;
+  left: 4.2vw;
+  right: 4.2vw;
+  bottom: max(0.35dvh, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  color: var(--faint);
+  z-index: 2;
+  gap: 20px;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  width: auto;
+  box-shadow: none;
+}
+#checkmate footer .pulse {
+  position: relative;
+  width: 44px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  cursor: ew-resize;
+  touch-action: none;
+}
+#checkmate .pulse::before,
+#checkmate .pulse::after {
+  content: '';
+  position: absolute;
+}
+#checkmate .pulse::before {
+  height: 1px;
+  width: 36px;
+  background: #a5bea9;
+  opacity: 0.42;
+}
+#checkmate .pulse::after {
+  border: 1px solid var(--mint);
+  background: var(--ink);
+  height: 6px;
+  width: 6px;
+  opacity: 0.9;
+  transform: rotate(calc(45deg + var(--board-turn, 0deg)));
+}
+
+/* Panel, accessible text view and shared typography */
+#checkmate article {
+  position: absolute;
+  top: 50%;
+  left: 50.5%;
+  width: min(44vw, 730px);
+  max-height: 70dvh;
+  overflow: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  transform: translateY(-50%);
+  outline: none;
+  z-index: 2;
+  padding: 6px clamp(10px, 1.2vw, 22px) 11px 5px;
+  margin: 0;
+  scrollbar-color: #527565 transparent;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+}
+#checkmate .textview {
+  position: absolute;
+  top: 10%;
+  left: 8%;
+  width: 84%;
+  max-width: 1000px;
+  max-height: 80dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  font-size: 16px;
+}
+#checkmate details {
+  position: static;
+  max-height: none;
+  overflow: visible;
+  width: 100%;
+  border-bottom: 1px solid #527565;
+  padding: 9px 0;
+}
+#checkmate summary {
+  cursor: pointer;
+  margin: 0 0 5px;
+  font-size: clamp(22px, 2.2vw, 32px);
+}
+#checkmate .textview > details > summary {
+  font: 400 clamp(25px, 2.3vw, 36px) / 1.2 var(--book);
+  margin: 0.25em 0 0.45em;
+  letter-spacing: -0.025em;
+}
+#checkmate article h2 {
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+#checkmate article h2,
+#checkmate .project[open] summary b {
+  font: 400 clamp(34px, 3.1vw, 52px) / 1.13 var(--book);
+  letter-spacing: -0.034em;
+  color: var(--mint);
+  margin: 0 0 0.52em;
+}
+#checkmate .project[open] summary b {
+  font-size: clamp(27px, 2.5vw, 40px);
+  margin: 0 0 0.15em;
+}
+#checkmate article h3,
+#checkmate .textview h3 {
+  font: 400 clamp(21px, 1.65vw, 29px) / 1.22 var(--book);
+  letter-spacing: -0.016em;
+  color: var(--mint);
+  margin: 1em 0 0.33em;
+}
+#checkmate article p,
+#checkmate .textview p,
+#checkmate dl {
+  font: 400 clamp(16px, 1.14vw, 19px) / 1.54 var(--reading);
+  letter-spacing: -0.005em;
+  text-wrap: pretty;
+  max-width: 55ch;
+  margin: 0 0 0.88em;
+  color: #bedbcd;
+}
+#checkmate .words > p:last-child {
+  margin-bottom: 0;
+}
+#checkmate[data-current='About me'] article .words > p:first-of-type {
+  color: #e1f5ea;
+  font-size: clamp(17px, 1.29vw, 21px);
+  line-height: 1.42;
+  max-width: 45ch;
+}
+#checkmate dl dd,
+#checkmate .meta,
+#checkmate .project small {
+  margin: 0.2em 0 1em;
+  font: 400 clamp(13px, 1vw, 16px) / 1.4 var(--reading);
+  letter-spacing: 0;
+  color: #9dbdaf;
+}
+#checkmate .meta {
+  margin: 0.5em 0 0.75em;
+}
+#checkmate a {
+  color: inherit;
+  font: 16px Arial, sans-serif;
+  margin-right: 1.2em;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  overflow-wrap: anywhere;
+  display: inline-block;
+  padding-bottom: 7px;
+}
+#checkmate a:not(.still):hover,
+#checkmate summary:hover {
+  color: #fff;
+}
+#checkmate .network {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 1.3em 0;
+  gap: 0 1.1em;
+}
+#checkmate .network a {
+  border-top: 1px solid #344c40;
+  display: block;
+  padding: 0.65em 0 0.55em;
+  margin: 0;
+  font: normal clamp(18px, 1.7vw, 28px) / 1.2 Georgia, serif;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+#checkmate a.pdf,
+#checkmate .outbound {
+  padding: 6px 0 10px;
+  font-size: clamp(15px, 1.1vw, 20px);
+  color: #cbf5dc;
+}
+#checkmate .words a {
+  font-family: var(--reading);
+}
+
+/* Media, photography and résumé */
+#checkmate .still {
+  display: block;
+  position: relative;
+  margin: 0;
+  padding: 0;
+  line-height: 0;
+  cursor: zoom-in;
+  overflow: hidden;
+}
+#checkmate .still img,
+#checkmate .picname img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  margin: 0;
+}
+#checkmate .portrait,
+#checkmate .stagepic {
+  margin: 0 0 1.1em;
+}
+#checkmate .portrait img,
+#checkmate .stagepic img {
+  width: auto;
+  max-width: 100%;
+  max-height: 27dvh;
+  object-position: left center;
+}
+#checkmate article .portrait img {
+  max-height: 22dvh;
+}
+#checkmate .cv {
+  display: flex;
+  align-items: center;
+  gap: 5%;
+  margin: 1em 0;
+}
+#checkmate .cv p {
+  margin: 0 0 0.6em;
+}
+#checkmate .cv .still {
+  width: 28%;
+  max-width: 165px;
+}
+#checkmate .photos {
+  columns: 3;
+  column-gap: 10px;
+}
+#checkmate .photos .still {
+  break-inside: avoid;
+  margin: 0 0 10px;
+}
+#checkmate .photos .still img {
+  aspect-ratio: auto;
+}
+
+/* Selected works and project detail states */
+#checkmate .works {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(18px, 1.8vw, 31px) clamp(12px, 1.25vw, 24px);
+}
+#checkmate .project {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: block;
+}
+#checkmate .project summary {
+  display: block;
+  list-style: none;
+  margin: 0;
+  cursor: pointer;
+  position: relative;
+}
+#checkmate .project summary::-webkit-details-marker {
+  display: none;
+}
+#checkmate .picname b {
+  display: block;
+  transition: color 0.23s;
+  font: 500 clamp(17px, 1.3vw, 23px) / 1.22 var(--reading);
+  letter-spacing: -0.016em;
+  margin: 0.48em 0 0.08em;
+}
+#checkmate .project small {
+  display: block;
+  margin: 0.2em 0 0;
+}
+#checkmate .picname img {
+  aspect-ratio: 1.72;
+  object-fit: cover;
+  background: #101b18;
+}
+#checkmate .print,
+#checkmate .photos .still {
+  display: block;
+  overflow: hidden;
+}
+#checkmate .print {
+  position: relative;
+  isolation: isolate;
+}
+#checkmate .print::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 0px #c6f4d9;
+  transition: box-shadow 0.22s;
+}
+#checkmate .project[open] .print {
+  display: none;
+}
+#checkmate .photos .still img,
+#checkmate .picname img {
+  transition:
+    transform 0.5s cubic-bezier(0.22, 0.6, 0.25, 1),
+    filter 0.28s;
+  filter: saturate(0.89);
+}
+#checkmate .photos .still img {
+  filter: none;
+}
+#checkmate .project summary:is(:hover, :focus-visible) .print::after {
+  box-shadow: inset 0 0 0 2px #c6f4d9;
+}
+#checkmate .project summary:is(:hover, :focus-visible) b {
+  color: #f1fff7;
+}
+#checkmate .project summary:is(:hover, :focus-visible) img,
+#checkmate .photos .still:is(:hover, :focus-visible) img {
+  transform: scale(1.042);
+  filter: none;
+}
+#checkmate .gridmark {
+  opacity: 0.8;
+  transition: opacity 0.16s;
+}
+#checkmate .gridmark:hover {
+  opacity: 1;
+}
+#checkmate .works:has(.project[open]) {
+  display: block;
+}
+#checkmate .works:has(.project[open]) .project:not([open]),
+#checkmate .project[open] summary :is(img, small),
+#checkmate article:has(.project[open]) h2 {
+  display: none;
+}
+#checkmate .project[open] summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+}
+#checkmate .project[open] .gridmark {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+#checkmate .gridmark::before {
+  content: '';
+  background: currentColor;
+  width: 6px;
+  height: 6px;
+  box-shadow:
+    9px 0,
+    0 9px,
+    9px 9px;
+  transform: translate(-5px, -5px);
+}
+#checkmate .project[open] .case img {
+  filter: none;
+}
+#checkmate .project[open] summary .gridmark::before {
+  display: block;
+}
+#checkmate .reel {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+  margin: 13px 0 19px;
+}
+#checkmate .reel .still:first-child {
+  grid-column: 1/-1;
+}
+#checkmate .reel .still:first-child img {
+  max-height: 36dvh;
+  object-position: left;
+}
+#checkmate .reel .still:not(:first-child) img {
+  height: 76px;
+  object-fit: contain;
+  background: #0e1814;
+}
+#checkmate .case video {
+  display: block;
+  margin: 12px 0;
+  width: 100%;
+  max-height: 34dvh;
+}
+#checkmate .case:has(video) .reel {
+  display: none;
+}
+
+/* Project metrics */
+#checkmate .case .project-lead {
+  display: grid;
+  grid-template-columns: minmax(88px, 27%) 1fr;
+  align-items: start;
+  gap: clamp(14px, 1.45vw, 25px);
+  margin: clamp(18px, 2.4vh, 30px) 0 0;
+}
+#checkmate .project-lead .still {
+  display: block;
+  margin: 3px 0 0;
+  padding: 0;
+  width: 100%;
+}
+#checkmate .project-lead .still img {
+  width: 100%;
+  aspect-ratio: 1.35;
+  object-fit: cover;
+  background: #101b18;
+}
+#checkmate .project-lead p {
+  margin: 0 0 0.33em;
+  text-wrap: pretty;
+}
+#checkmate .project-lead .out {
+  margin: 0;
+  gap: 6px 16px;
+  display: flex;
+  flex-wrap: wrap;
+}
+#checkmate .project-lead .outbound {
+  padding: 6px 0 5px;
+  margin: 0;
+}
+#checkmate .case .evidence {
+  border-top: 1px solid rgba(162, 209, 181, 0.36);
+  margin: clamp(20px, 3vh, 42px) 0 0;
+  padding: clamp(13px, 1.9vh, 28px) 0 0.6em;
+}
+#checkmate .case .evidence h3 {
+  font: 500 clamp(14px, 1.12vw, 18px) / 1.35 var(--reading);
+  letter-spacing: 0;
+  margin: 0 0 1.08em;
+  color: #b2d0c1;
+}
+#checkmate .case .evidence dl {
+  display: flex;
+  gap: clamp(16px, 2vw, 38px);
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+}
+#checkmate .case .evidence dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  flex: 1 1 0;
+  min-width: 0;
+}
+#checkmate .case .evidence dt {
+  font: 400 clamp(13px, 1.06vw, 17px) / 1.34 var(--reading);
+  color: #b5d3c2;
+  letter-spacing: 0;
+  text-wrap: balance;
+  margin: 0.45em 0 0;
+}
+#checkmate .case .evidence dd {
+  font: 400 clamp(31px, 3.33vw, 59px) / 1.03 var(--book);
+  letter-spacing: -0.04em;
+  color: var(--mint);
+  white-space: nowrap;
+  margin: 0;
+  padding: 0;
+  font-variant-numeric: lining-nums;
+}
+#checkmate .case .evidence dl > div:only-child {
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 1.3em;
+}
+#checkmate .case .evidence dl > div:only-child dt {
+  margin: 0;
+  max-width: 33ch;
+}
+#checkmate .case .context {
+  font-size: clamp(14px, 1.06vw, 18px);
+  margin-top: 1.2em;
+  max-width: 52ch;
+  color: #b5d3c2;
+}
+#checkmate .case .reel.more {
+  margin: 22px 0 6px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#checkmate .case .reel.more .still:first-child {
+  grid-column: auto;
+}
+#checkmate .case .reel.more .still img {
+  height: clamp(52px, 6vw, 105px);
+  object-fit: contain;
+  object-position: center;
+  background: #0e1814;
+}
+
+/* Single-project pages opened by the four project pieces */
+#checkmate .case.solo .out {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 0 0.85em;
+}
+#checkmate .case.solo .out .outbound {
+  margin: 0;
+  padding: 4px 0 6px;
+}
+#checkmate .case.solo .solo-still {
+  margin: 0 0 clamp(14px, 1.9vh, 22px);
+  background: #101b18;
+}
+#checkmate .case.solo .solo-still img {
+  width: 100%;
+  aspect-ratio: 1.72;
+  object-fit: cover;
+  transition: transform 0.5s cubic-bezier(0.22, 0.6, 0.25, 1);
+}
+#checkmate .case.solo .solo-still:is(:hover, :focus-visible) img {
+  transform: scale(1.025);
+}
+
+/* About me — rabbit portrait card, curiosity tags, quote */
+#checkmate .about-hero {
+  display: grid;
+  grid-template-columns: minmax(120px, 31%) 1fr;
+  gap: clamp(16px, 2vw, 30px);
+  align-items: center;
+  margin: 0 0 1.3em;
+}
+#checkmate .about-id {
+  margin: 0;
+}
+#checkmate .about-portrait {
+  border: 1px solid rgba(198, 244, 217, 0.36);
+  background: #f2e7c9;
+}
+#checkmate .about-portrait img {
+  width: 100%;
+  aspect-ratio: 377 / 400;
+  object-fit: cover;
+  transition: transform 0.55s cubic-bezier(0.22, 0.6, 0.25, 1);
+}
+#checkmate .about-portrait:is(:hover, :focus-visible) img {
+  transform: scale(1.035);
+}
+#checkmate .about-id .about-kicker {
+  font-size: clamp(10px, 0.72vw, 11.5px);
+  letter-spacing: 0.09em;
+  white-space: nowrap;
+}
+#checkmate .about-id figcaption {
+  margin-top: 0.7em;
+  line-height: 1.35;
+}
+#checkmate .about-id figcaption b {
+  display: block;
+  font: 400 clamp(24px, 2.2vw, 34px) / 1.05 var(--book);
+  letter-spacing: -0.02em;
+  color: var(--mint);
+}
+#checkmate .about-id figcaption span:last-child {
+  display: block;
+  margin-top: 0.3em;
+  font: 400 clamp(12px, 0.92vw, 14.5px) / 1.45 var(--reading);
+  color: #9dbdaf;
+}
+#checkmate .about-kicker {
+  display: block;
+  margin-bottom: 0.55em;
+  font: 500 clamp(10.5px, 0.8vw, 12.5px) / 1.3 var(--reading);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8fb6a4;
+}
+#checkmate article .about-copy p {
+  margin: 0 0 0.72em;
+}
+#checkmate article .about-copy p:last-child {
+  margin-bottom: 0;
+}
+#checkmate article .about-lead {
+  font-size: clamp(17px, 1.29vw, 21px);
+  line-height: 1.42;
+  max-width: 45ch;
+  color: #e1f5ea;
+}
+#checkmate .about-tags {
+  border-top: 1px solid rgba(162, 209, 181, 0.36);
+  margin: 0 0 1.15em;
+  padding-top: clamp(12px, 1.7vh, 20px);
+}
+#checkmate .about-tags ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#checkmate .about-tags li {
+  font: 400 clamp(13px, 0.98vw, 16px) / 1.2 var(--reading);
+  letter-spacing: -0.003em;
+  color: #cbf5dc;
+  border: 1px solid rgba(162, 209, 181, 0.42);
+  border-radius: 999px;
+  padding: 0.42em 0.78em 0.4em;
+  white-space: nowrap;
+}
+#checkmate article .about-quote {
+  max-width: 30ch;
+  margin: 0 0 1.15em;
+  font: italic 400 clamp(19px, 1.6vw, 27px) / 1.32 var(--book);
+  letter-spacing: -0.012em;
+  color: var(--mint);
+}
+@media (max-width: 620px) {
+  #checkmate .about-hero {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+  #checkmate .about-id {
+    max-width: 190px;
+  }
+}
+
+/* Modal viewer */
+#checkmate dialog {
+  max-width: none;
+  max-height: none;
+  width: 100vw;
+  height: 100dvh;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  background: #060908fa;
+  color: #ccf7df;
+  border: 0;
+  overscroll-behavior: contain;
+}
+#checkmate dialog::backdrop {
+  background: #030504;
+}
+#checkmate dialog[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+#checkmate .lightpic {
+  width: 100%;
+  height: calc(100dvh - 95px);
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  touch-action: pan-y pinch-zoom;
+  overscroll-behavior: contain;
+}
+#checkmate .lightpic img {
+  display: block;
+  max-width: 97vw;
+  max-height: calc(100dvh - 100px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  cursor: zoom-in;
+  transition: opacity 0.18s;
+}
+#checkmate .lightpic.zoom {
+  display: block;
+  touch-action: auto;
+}
+#checkmate .lightpic.zoom img {
+  max-width: none;
+  max-height: none;
+  margin: 0 auto;
+  cursor: zoom-out;
+}
+#checkmate .lightrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  max-width: 97vw;
+  height: 61px;
+}
+#checkmate .lightrow span {
+  font: 16px/1.1 var(--reading);
+  text-align: center;
+}
+#checkmate dialog button {
+  position: relative;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  color: var(--mint);
+  font: normal 25px/1 Georgia, serif;
+  min-height: 44px;
+  min-width: 44px;
+}
+#checkmate dialog [data-close] {
+  position: absolute;
+  left: max(10px, env(safe-area-inset-left));
+  top: max(5px, env(safe-area-inset-top));
+  z-index: 4;
+  background: #080c0c;
+}
+
+/* Responsive layout. The panel stacks under the selected piece in portrait. */
+@media (max-aspect-ratio: 9/10) {
+  #checkmate footer {
+    left: 6%;
+    right: 6%;
+  }
+  #checkmate .target .tag:not(.closed-tag) {
+    font-size: clamp(13px, 2.55vw, 20px);
+  }
+  #checkmate .tag span {
+    padding: 4px 5px;
+  }
+  #checkmate article {
+    left: 5.5%;
+    width: 89%;
+    top: 43%;
+    max-height: 51dvh;
+    transform: none;
+    padding-right: 7px;
+    scrollbar-gutter: auto;
+  }
+  #checkmate .portrait img,
+  #checkmate .stagepic img {
+    max-height: 20dvh;
+  }
+  #checkmate .photos {
+    column-gap: 6px;
+  }
+  #checkmate .photos .still {
+    margin-bottom: 6px;
+  }
+  #checkmate .reel .still:not(:first-child) img {
+    height: 52px;
+  }
+  #checkmate .lightrow span {
+    font-size: 14px;
+  }
+  #checkmate .cv .still {
+    max-width: 115px;
+  }
+  #checkmate article .pdf {
+    font-size: 15px;
+  }
+  #checkmate article h2 {
+    font-size: clamp(29px, 6.2vw, 44px);
+  }
+  #checkmate .project[open] summary b {
+    font-size: clamp(24px, 5.5vw, 34px);
+  }
+  #checkmate article p,
+  #checkmate dl {
+    font-size: clamp(15px, 2.26vw, 18px);
+    line-height: 1.5;
+  }
+  #checkmate article .portrait img {
+    max-height: 16dvh;
+  }
+  #checkmate .portrait {
+    margin-bottom: 0.82em;
+  }
+  #checkmate .picname b {
+    font-size: clamp(15px, 3vw, 19px);
+  }
+  #checkmate .project small {
+    font-size: clamp(12px, 2.65vw, 15px);
+  }
+  #checkmate .target .tag:not(.closed-tag) {
+    font-family: Georgia, serif;
+    letter-spacing: -0.025em;
+  }
+}
+@media (max-width: 600px) {
+  #checkmate a {
+    font-size: 15px;
+  }
+}
+@media (max-height: 550px) {
+  #checkmate .target .tag:not(.closed-tag) {
+    font-size: 14px;
+  }
+  #checkmate .tag span {
+    padding: 3px 5px;
+  }
+}
+@media (max-width: 560px) and (max-aspect-ratio: 4/5) {
+  #checkmate .target:nth-of-type(4) .tag:not(.closed-tag) span {
+    white-space: normal;
+    width: 88px;
+  }
+}
+@media (max-height: 510px) and (min-aspect-ratio: 9/10) {
+  #checkmate .target .tag:not(.closed-tag) {
+    font-size: 13px;
+  }
+  #checkmate .target:nth-of-type(4) .tag:not(.closed-tag) {
+    margin-top: -10px;
+  }
+}
+@media (max-height: 530px) and (min-aspect-ratio: 9/10) {
+  #checkmate article {
+    max-height: 69dvh;
+    left: 51%;
+    width: 46%;
+  }
+  #checkmate .target .tag:not(.closed-tag) {
+    font-size: 12px;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  #checkmate article h2 {
+    font-size: 28px;
+  }
+  #checkmate article p,
+  #checkmate dl,
+  #checkmate .picname b {
+    font-size: 15px;
+  }
+  #checkmate article .portrait img {
+    max-height: 27dvh;
+  }
+}
+@media (min-aspect-ratio: 9/10) {
+  #checkmate article {
+    background: linear-gradient(
+      90deg,
+      rgba(8, 12, 12, 0.95),
+      rgba(8, 12, 12, 0.72) 10%,
+      transparent 32%
+    );
+    box-shadow: -24px 0 24px -14px rgba(8, 12, 12, 0.85);
+  }
+}
+@media (max-aspect-ratio: 9/10), (max-width: 940px) {
+  #checkmate .case .project-lead {
+    grid-template-columns: 26% 1fr;
+    gap: 12px;
+    margin-top: 15px;
+  }
+  #checkmate .case .project-lead p {
+    font-size: clamp(14px, 2vw, 17px);
+    line-height: 1.42;
+  }
+  #checkmate .case .project-lead .outbound {
+    font-size: 14px;
+  }
+  #checkmate .case .evidence dl {
+    gap: 8px;
+  }
+  #checkmate .case .evidence h3 {
+    margin-bottom: 0.8em;
+  }
+  #checkmate .case .evidence dd {
+    font-size: clamp(26px, min(7.65vw, 4.8vh), 43px);
+  }
+  #checkmate .case .evidence dt {
+    font-size: clamp(12px, 2vw, 15px);
+  }
+  #checkmate .case .evidence {
+    margin-top: 15px;
+    padding-top: 13px;
+  }
+}
+@media (min-aspect-ratio: 9/10) and (max-width: 1150px) {
+  #checkmate .case .evidence dd {
+    font-size: clamp(23px, 3.05vw, 36px);
+  }
+  #checkmate .case .evidence dl {
+    gap: 7px;
+  }
+}
+
+/* User preferences and progressive enhancement */
+@media (prefers-reduced-motion: reduce) {
+  #checkmate .picname img,
+  #checkmate .photos .still img {
+    transform: none !important;
+  }
+  #checkmate *,
+  #checkmate *::after {
+    transition: none !important;
+  }
+  #checkmate footer {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  #checkmate [data-palm] {
+    display: none;
+  }
+  #checkmate[data-hover] .target {
+    cursor: grab !important;
+  }
+}
+#checkmate[data-boot]:not([data-boot='fallback']) .textview,
+#checkmate:not([data-boot='ready']) > :is(canvas, button.target, footer),
+#checkmate:not([data-boot='waiting']) .cm-wait {
+  display: none !important;
+}
+#checkmate[data-boot='waiting'] > canvas {
+  display: block !important;
+  visibility: hidden;
+}
+#checkmate .cm-wait {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+#checkmate .cm-wait::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: #b8e8cf;
+  opacity: 0;
+  animation: cm-wait-in 0.28s ease 0.45s forwards;
+}
+@keyframes cm-wait-in {
+  to {
+    opacity: 0.8;
+  }
+}
+#checkmate button.cm-retry {
+  position: static;
+  display: block;
+  border-bottom: 1px solid currentColor;
+  font: 15px var(--reading);
+  margin: 0 0 1.25em;
+}
+
+/* No-script notice */
+.noscript-note {
+  position: fixed;
+  inset: 0;
+  z-index: 10010;
+  display: grid;
+  place-content: center;
+  padding: 8vw;
+  background: #080c0c;
+  color: #ccf7df;
+  font: 17px/1.5 Georgia, serif;
+  text-align: center;
+}
+.noscript-note a {
+  color: #ccf7df;
+}

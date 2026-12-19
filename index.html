@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <title>Faye — Designer and Creative Developer</title>
+    <meta name="description" content="An interactive chessboard portfolio. Every piece is a door." />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <div id="checkmate" data-boot="waiting" role="region" aria-label="Faye’s portfolio" data-mode="board">
+      <div class="cm-wait" role="status"><span class="visually-hidden">Loading interactive portfolio</span></div>
+      <h1 class="visually-hidden">Faye — Designer and Creative Developer</h1>
+      <!-- Source for the semantic fallback and the active panel. -->
+      <div class="textview" tabindex="0" aria-label="Portfolio text view"></div>
+      <article hidden id="cm-story" tabindex="-1" aria-labelledby="cm-heading">
+        <h2 id="cm-heading"></h2>
+        <div class="words"></div>
+      </article>
+      <dialog aria-label="Image viewer">
+        <button data-close type="button" aria-label="Close image">×</button>
+        <div class="lightpic"></div>
+        <div class="lightrow">
+          <button data-step="-1" type="button" aria-label="Previous image">←</button>
+          <span aria-live="polite"></span>
+          <button data-step="1" type="button" aria-label="Next image">→</button>
+        </div>
+      </dialog>
+      <footer hidden>
+        <button type="button" class="pulse" aria-label="Advance the board and pieces one row"></button>
+      </footer>
+    </div>
+    <noscript>
+      <div class="noscript-note">
+        <h1>Faye — Portfolio</h1>
+        <p>This portfolio is an interactive 3D chessboard. Please enable JavaScript, or write to
+          <a href="mailto:hello@example.com">hello@example.com</a>.</p>
+      </div>
+    </noscript>
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>

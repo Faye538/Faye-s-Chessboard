@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 460" width="640" height="460" font-family="Georgia, 'Times New Roman', serif">
+<defs><pattern id="dt" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r="1.05" fill="#ccf7df" opacity="0.5"/></pattern><pattern id="dt2" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="0.8" fill="#ccf7df" opacity="0.35"/></pattern></defs>
+<rect width="640" height="460" fill="#0d1714"/>
+<rect x="14" y="14" width="612" height="432" fill="none" stroke="#7fa696" stroke-opacity=".45"/>
+<path d="M96.0 391.0 L320.0 69.0 L544.0 391.0 Z" fill="url(#dt)" stroke="#ccf7df" stroke-width="2"/><circle cx="320.0" cy="276.0" r="41.4" fill="#0d1714" stroke="#ccf7df" stroke-width="2"/>
+<text x="600" y="426" text-anchor="end" font-size="16" fill="#ccf7df" opacity=".85">Passage</text>
+<text x="40" y="426" font-size="11" letter-spacing="2" fill="#7fa696">PHOTOGRAPH 04 · PLACEHOLDER</text>
+</svg>
